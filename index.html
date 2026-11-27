@@ -2,101 +2,169 @@
 <html lang="zh-HK">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Serrini Memory Palace Flashcards</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>不冷淡不熱情</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,520;9..144,640&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-body { font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0; margin: 0; padding: 20px; text-align: center; }
-.card { background: #1e293b; border-radius: 16px; padding: 24px; max-width: 600px; margin: 20px auto; }
-img { width: 100%; height: 220px; object-fit: cover; border-radius: 12px; }
-.lyrics { white-space: pre-line; font-size: 1.2em; margin-top: 16px; }
+  :root {
+    --bg: #0c0b09;
+    --fg: #f3efe6;
+    --muted: #a89b8a;
+    --gold: #c4a27a;
+    --line: #2a241c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: "Noto Sans TC", system-ui, sans-serif;
+  }
+  main { max-width: 48rem; margin: 0 auto; padding: 2rem 1rem 4rem; }
+  header { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; align-items: flex-end; margin-bottom: 1.5rem; }
+  .kicker { font-family: Fraunces, serif; letter-spacing: 0.22em; text-transform: uppercase; color: var(--gold); font-size: 0.85rem; margin: 0; }
+  h1 { font-family: Fraunces, serif; font-size: clamp(2.2rem, 6vw, 3rem); line-height: 1; margin: 0.25rem 0 0; font-weight: 520; }
+  .lead { color: var(--muted); max-width: 28rem; font-size: 0.9rem; line-height: 1.55; }
+  .actions { display: flex; gap: 0.5rem; }
+  button {
+    min-height: 44px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--fg);
+    padding: 0 1rem;
+    font: inherit;
+    cursor: pointer;
+  }
+  button.primary { background: var(--gold); color: var(--bg); border-color: transparent; font-weight: 500; }
+  button:disabled { opacity: 0.4; cursor: default; }
+  ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1.25rem; }
+  .flip-scene {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    display: block;
+    perspective: 1400px;
+    text-align: left;
+  }
+  .flip-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    transition: transform 560ms cubic-bezier(0.22, 1, 0.36, 1);
+    border-radius: 1.25rem;
+  }
+  .flip-inner.is-flipped { transform: rotateY(180deg); }
+  .flip-face {
+    position: absolute;
+    inset: 0;
+    border-radius: 1.25rem;
+    overflow: hidden;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    background: #17140f;
+    box-shadow: 0 18px 50px rgb(0 0 0 / 0.35);
+  }
+  .flip-face img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .flip-back { transform: rotateY(180deg); }
+  .badge, .meta {
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
+    border-radius: 999px;
+    background: rgb(12 11 9 / 0.8);
+    color: var(--gold);
+    padding: 0.25rem 0.75rem;
+    font-size: 0.75rem;
+    letter-spacing: 0.14em;
+  }
+  .lyric-scrim {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 1.25rem 1.35rem 1.35rem;
+    background: linear-gradient(to top, rgb(12 11 9 / 0.92) 0%, rgb(12 11 9 / 0.55) 42%, rgb(12 11 9 / 0.05) 100%);
+  }
+  .meta { position: static; background: transparent; padding: 0; margin: 0 0 0.5rem; }
+  .lines { font-size: 1.05rem; line-height: 1.35; font-weight: 500; }
+  .lines p { margin: 0.1rem 0; }
+  @media (prefers-reduced-motion: reduce) { .flip-inner { transition: none; } }
 </style>
 </head>
 <body>
-<h1>Serrini 《不冷淡不熱情》 Visual Memory Palace</h1>
-<p>All 9 scenes – Generate real images in Grok Imagine and we can update the src.</p>
+<main>
+  <header>
+    <div>
+      <p class="kicker">記憶宮殿</p>
+      <h1>不冷淡不熱情</h1>
+      <p class="lead">一面只睇圖，諗歌詞。撳卡翻轉就見到字。可以逐張翻，或者一次過全部翻。</p>
+    </div>
+    <div class="actions">
+      <button class="primary" id="flipAll" type="button">全部翻出字</button>
+      <button id="reset" type="button" disabled>重設</button>
+    </div>
+  </header>
+  <ol id="deck"></ol>
+</main>
+<script>
+const scenes = [
+  { id:1, locus:"大門", image:"scenes/01.jpg", lines:["對上眼 懂我的","才熱愛不熱情","冷冷眼 心跳聲","齊亂說小事情"] },
+  { id:2, locus:"客廳", image:"scenes/02.jpg", lines:["笑笑帶 走我的","難狀況 哀樂未明","太上癮 管我的","會矯枉過正"] },
+  { id:3, locus:"廚房", image:"scenes/03.jpg", lines:["我看哪個也看似不對 活著是活著 又掉眼淚","腌尖者 腌尖得很古怪囡","才直到發覺你我老了一歲 對老友說句 留日再聚","轉個身可飛去一起風呂"] },
+  { id:4, locus:"睡房", image:"scenes/04.jpg", lines:["對上眼 懂我的","仍熱愛不熱情","我再懶 心也清","才亂說小事情"] },
+  { id:5, locus:"鏡前", image:"scenes/05.jpg", lines:["到哪裡 也不怕的","無事也好 扮型","到處去 參透的","愛 閃閃令令"] },
+  { id:6, locus:"露台", image:"scenes/06.jpg", lines:["我發覺夠了我會豁出去 撥弄著現實 撥弄畏懼","開荒者開心得很癲喪囡","其實我我再串串貢也會識趣 興致斷了 從無累鬥累","呼之不理 愛也揮之即去"] },
+  { id:7, locus:"書房", image:"scenes/07.jpg", lines:["告訴你 心裡的","無重要小事情","細細碎 哭笑的","你通通見證"] },
+  { id:8, locus:"衣櫃", image:"scenes/08.jpg", lines:["我看哪個也看似不！對！自在活著 自在掉眼淚","傷心中開心都不失壯舉","來日到我洩了氣我再心碎 氣魄壯了 無惶惑進睡","不要攀比 只要清爽乾脆"] },
+  { id:9, locus:"門口外", image:"scenes/09.jpg", lines:["哪個夠 可愛的","長伴我 不道自明","說說笑 可以的","有心者","聽聽"] }
+];
+const flipped = scenes.map(() => false);
+const deck = document.getElementById("deck");
+const flipAllBtn = document.getElementById("flipAll");
+const resetBtn = document.getElementById("reset");
 
-<div class="card">
-<img src="https://placehold.co/600x220/1e293b/e2e8f0?text=Scene+1+Two+Guys+Locking+Eyes+Heartbeat" alt="Scene 1">
-<h2>Stop 1: Front Door</h2>
-<div class="lyrics">對上眼 懂我的
-才熱愛不熱情
-冷冷眼 心跳聲
-齊亂說小事情</div>
-</div>
+function pad(n) { return String(n).padStart(2, "0"); }
 
-<div class="card">
-<img src="https://placehold.co/600x220/1e293b/e2e8f0?text=Scene+2+Bandage+Smile+Leading+Remote" alt="Scene 2">
-<h2>Stop 2: Living-room Sofa</h2>
-<div class="lyrics">笑笑帶 走我的
-難狀況 哀樂未明
-太上癮 管我的
-會矯枉過正</div>
-</div>
+function render() {
+  deck.innerHTML = scenes.map((scene, index) => {
+    const open = flipped[index];
+    const lines = scene.lines.map((line) => `<p>${line}</p>`).join("");
+    return `<li><button type="button" class="flip-scene" data-i="${index}" aria-pressed="${open}">
+      <div class="flip-inner${open ? " is-flipped" : ""}">
+        <div class="flip-face"><img src="${scene.image}" alt=""><span class="badge">${pad(scene.id)} · ${scene.locus}</span></div>
+        <div class="flip-face flip-back"><img src="${scene.image}" alt=""><div class="lyric-scrim"><p class="meta">${pad(scene.id)} · ${scene.locus}</p><div class="lines">${lines}</div></div></div>
+      </div>
+    </button></li>`;
+  }).join("");
+  const allOn = flipped.every(Boolean);
+  const anyOn = flipped.some(Boolean);
+  flipAllBtn.textContent = allOn ? "全部收起字" : "全部翻出字";
+  resetBtn.disabled = !anyOn;
+}
 
-<div class="card">
-<img src="https://placehold.co/600x220/1e293b/e2e8f0?text=Scene+3+Mirrors+Aging+Onsen" alt="Scene 3">
-<h2>Stop 3: Kitchen Table</h2>
-<div class="lyrics">我看哪個也看似不對 活著是活著 又掉眼淚
-腌尖者 腌尖得很古怪囡
-才直到發覺你我老了一歲 對老友說句 留日再聚
-轉個身可飛去一起風呂</div>
-</div>
-
-<div class="card">
-<img src="https://placehold.co/600x220/1e293b/e2e8f0?text=Scene+4+Eyes+Again+Lazy+Clear+Heart" alt="Scene 4">
-<h2>Stop 4: Bedroom Bed</h2>
-<div class="lyrics">對上眼 懂我的
-仍熱愛不熱情
-我再懶 心也清
-才亂說小事情</div>
-</div>
-
-<div class="card">
-<img src="https://placehold.co/600x220/1e293b/e2e8f0?text=Scene+5+Fearless+Wandering+Sparkling+Love" alt="Scene 5">
-<h2>Stop 5: Bathroom Mirror</h2>
-<div class="lyrics">到哪裡 也不怕的
-無事也好 扮型
-到處去 參透的
-愛 閃閃令令</div>
-</div>
-
-<div class="card">
-<img src="https://placehold.co/600x220/1e293b/e2e8f0?text=Scene+6+Bold+Leap+Pioneer+Love+Goodbye" alt="Scene 6">
-<h2>Stop 6: Balcony</h2>
-<div class="lyrics">我發覺夠了我會豁出去 撥弄著現實 撥弄畏懼
-開荒者開心得很癢喪囡
-其實我我再串串貢也會識趣 興致斷了 從無累鬥累
-呼之不理 愛也揮之即去</div>
-</div>
-
-<div class="card">
-<img src="https://placehold.co/600x220/1e293b/e2e8f0?text=Scene+7+Whispering+Heart+Tears+Laughter" alt="Scene 7">
-<h2>Stop 7: Study Desk</h2>
-<div class="lyrics">告訴你 心裡的
-無重要小事情
-細細碎 哭笑的
-你通通見證</div>
-</div>
-
-<div class="card">
-<img src="https://placehold.co/600x220/1e293b/e2e8f0?text=Scene+8+Free+Living+Free+Tears+Clean+Sleep" alt="Scene 8">
-<h2>Stop 8: Closet</h2>
-<div class="lyrics">我看哪個也看似不！對！自在活著 自在掉眼淚
-傷心中開心都不失壯舉
-來日到我洩了氣我再心碎 氣魄壯了 無惶惑進睡
-不要攀比 只要清爽乾脆</div>
-</div>
-
-<div class="card">
-<img src="https://placehold.co/600x220/1e293b/e2e8f0?text=Scene+9+Two+Companions+Wordless+Listening" alt="Scene 9">
-<h2>Stop 9: Exit / Garden</h2>
-<div class="lyrics">哪個夠 可愛的
-長伴我 不道自明
-說說笑 可以的
-有心者
-聽聽</div>
-</div>
-
-<p style="margin-top:40px;color:#94a3b8">All 9 scenes are now here. Refresh the page.</p>
+deck.addEventListener("click", (event) => {
+  const button = event.target.closest(".flip-scene");
+  if (!button) return;
+  const index = Number(button.dataset.i);
+  flipped[index] = !flipped[index];
+  render();
+});
+flipAllBtn.addEventListener("click", () => {
+  const next = !flipped.every(Boolean);
+  for (let i = 0; i < flipped.length; i++) flipped[i] = next;
+  render();
+});
+resetBtn.addEventListener("click", () => {
+  for (let i = 0; i < flipped.length; i++) flipped[i] = false;
+  render();
+});
+render();
+</script>
 </body>
 </html>
